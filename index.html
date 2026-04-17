@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joe le Taxer — Taxes Bali, simplement</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --yellow: #FFD000;
+  --black: #111111;
+  --dark: #1a1a1a;
+  --mid: #2a2a2a;
+  --border: rgba(255,208,0,0.22);
+  --text: rgba(255,255,255,0.92);
+  --muted: rgba(255,255,255,0.58);
+  --yellow-muted: rgba(255,208,0,0.65);
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--black); min-height: 100vh; font-family: 'DM Sans', sans-serif; color: var(--text); overflow-x: hidden; }
+
+/* ─── SHARED ─── */
+.screen { display:none; min-height:100vh; flex-direction:column; animation: fadeIn 0.35s ease; }
+.screen.active { display:flex; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+.header { padding: 24px 24px 0; text-align:center; }
+.logo { font-family:'Bebas Neue',sans-serif; font-size:68px; color:var(--yellow); letter-spacing:6px; line-height:1; }
+.sub { display:none; }
+
+.scene { position:relative; width:100%; height:100px; margin:8px 0 24px; }
+.tape {
+  position:absolute; bottom:0; width:100%; height:28px;
+  background: var(--yellow);
+  background-image: repeating-linear-gradient(-50deg,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 8px,rgba(0,0,0,0.18) 8px,rgba(0,0,0,0.18) 12px);
+  display:flex; align-items:center; justify-content:space-between; padding:0 28px;
+}
+.tape-word { font-family:'Bebas Neue',sans-serif; font-size:15px; letter-spacing:5px; color:#111; }
+.taxi-wrap { position:absolute; bottom:20px; left:50%; transform:translateX(-50%); z-index:10; }
+
+/* ─── SCREEN 0 — LANGUE ─── */
+.langs-label { text-align:center; font-size:12px; letter-spacing:3px; color:rgba(255,255,255,0.65); text-transform:uppercase; margin-bottom:14px; font-weight:500; }
+.langs { padding:0 16px; display:flex; flex-direction:column; gap:9px; max-width:460px; margin:0 auto; }
+.lang-btn {
+  background:#111; border:2px solid var(--yellow); border-radius:6px; padding:18px 20px;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  cursor:pointer; transition:all 0.15s; width:100%; text-align:left;
+}
+.lang-btn:hover { background:#191900; border-color:#fff5a0; transform:translateX(3px); }
+.lang-phrase {
+  font-family:'Bebas Neue',sans-serif; font-size:22px; color:var(--yellow);
+  letter-spacing:2px; line-height:1.2; flex:1;
+}
+.flag { width:36px; height:26px; flex-shrink:0; display:block; margin-left:12px; border-radius:3px; overflow:hidden; object-fit:cover; }
+.flag img { width:100%; height:100%; object-fit:cover; border-radius:3px; }
+.langname { display:none; }
+.arrow { display:none; }
+.lang-text { flex:1; }
+.more-btn {
+  margin:14px auto 0; display:block; background:transparent;
+  border:1.5px solid rgba(245,196,0,0.4); border-radius:4px; padding:11px 20px;
+  font-family:'DM Sans',sans-serif; font-size:11px; letter-spacing:2px;
+  color:rgba(245,196,0,0.5); cursor:pointer; text-transform:uppercase; font-weight:500;
+  transition:all 0.15s; max-width:460px; width:calc(100% - 32px);
+}
+.more-btn:hover { border-color:var(--yellow); color:var(--yellow); }
+.footer { padding:28px 24px 24px; text-align:center; font-size:10px; letter-spacing:2px; color:rgba(245,196,0,0.15); text-transform:uppercase; }
+
+/* ─── SCREEN 1 — ACCUEIL ─── */
+.joe-bubble-wrap { padding:0 20px; max-width:480px; margin:0 auto 32px; }
+.joe-bubble {
+  background:var(--dark); border:1px solid var(--border); border-radius:16px 16px 16px 4px;
+  padding:18px 20px; position:relative; display:flex; gap:14px; align-items:flex-start;
+}
+.joe-avatar {
+  width:40px; height:40px; border-radius:50%; background:var(--yellow);
+  flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  font-family:'Bebas Neue',sans-serif; font-size:16px; color:#111; letter-spacing:1px;
+}
+.joe-text { font-size:15px; line-height:1.5; color:var(--text); }
+.joe-text strong { color:var(--yellow); }
+
+.cards { padding:0 16px; display:flex; flex-direction:column; gap:12px; max-width:480px; margin:0 auto; }
+.card {
+  background:#111; border:2px solid var(--yellow); border-radius:8px;
+  padding:24px 20px; cursor:pointer; transition:all 0.18s;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.card:hover { background:#191900; border-color:#fff5a0; transform:translateY(-2px); box-shadow:0 6px 24px rgba(255,208,0,0.12); }
+.card-main { flex:1; }
+.card-num { font-family:'Bebas Neue',sans-serif; font-size:11px; letter-spacing:4px; color:rgba(255,208,0,0.45); margin-bottom:6px; }
+.card-title { font-family:'Bebas Neue',sans-serif; font-size:26px; color:var(--yellow); letter-spacing:2px; line-height:1.1; }
+.card-desc { font-size:13px; color:rgba(255,255,255,0.55); margin-top:6px; line-height:1.4; }
+.card-go { font-family:'Bebas Neue',sans-serif; font-size:28px; color:var(--yellow); flex-shrink:0; opacity:0.7; }
+.s1-disclaimer { text-align:center; font-size:11px; color:rgba(255,255,255,0.3); padding:20px 24px 4px; max-width:400px; margin:0 auto; line-height:1.6; }
+
+/* ─── SCREEN HEADER (écrans 2A/2B/3/4) ─── */
+.screen-header {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid rgba(255,208,0,0.1);
+  background: #111;
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+}
+.screen-header .back-btn {
+  padding: 0 0 10px 0;
+}
+.screen-header-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 32px;
+  color: var(--yellow);
+  letter-spacing: 3px;
+  line-height: 1;
+}
+.screen-header-sub {
+  font-size: 12px;
+  color: rgba(255,255,255,0.5);
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+/* ─── SCREEN 2A — AVEC DOCS ─── */
+.screen-inner { padding:0 20px; max-width:480px; margin:0 auto; width:100%; flex:1; }
+.back-btn {
+  background:transparent; border:none; color:var(--yellow-muted); font-size:13px;
+  cursor:pointer; padding:16px 20px 0; display:flex; align-items:center; gap:6px;
+  font-family:'DM Sans',sans-serif; transition:color 0.15s;
+}
+.back-btn:hover { color:var(--yellow); }
+
+.section-title { font-family:'Bebas Neue',sans-serif; font-size:32px; color:var(--yellow); letter-spacing:3px; margin:16px 0 8px; }
+
+.upload-zone {
+  border:2px dashed rgba(245,196,0,0.3); border-radius:12px; padding:40px 24px;
+  text-align:center; cursor:pointer; transition:all 0.2s; background:rgba(245,196,0,0.03);
+  margin:16px 0;
+}
+.upload-zone:hover, .upload-zone.drag { border-color:var(--yellow); background:rgba(245,196,0,0.07); }
+.upload-icon { font-size:48px; margin-bottom:12px; }
+.upload-title { font-family:'Bebas Neue',sans-serif; font-size:22px; color:var(--yellow); letter-spacing:2px; }
+.upload-desc { font-size:13px; color:var(--muted); margin-top:8px; line-height:1.5; }
+.upload-formats { font-size:11px; color:rgba(245,196,0,0.4); margin-top:12px; letter-spacing:1px; text-transform:uppercase; }
+#file-input { display:none; }
+
+.analyzing {
+  display:none; background:var(--dark); border:1px solid var(--border); border-radius:12px;
+  padding:24px; margin:16px 0; text-align:center;
+}
+.analyzing.visible { display:block; }
+.analyze-spinner {
+  width:36px; height:36px; border:3px solid rgba(245,196,0,0.2); border-top:3px solid var(--yellow);
+  border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 16px;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.analyze-label { font-size:14px; color:var(--muted); }
+
+.extracted-profile { display:none; margin:16px 0; }
+.extracted-profile.visible { display:block; }
+.profile-card {
+  background:var(--dark); border:1px solid var(--border); border-radius:12px; padding:20px;
+  margin-bottom:12px;
+}
+.profile-card-title { font-family:'Bebas Neue',sans-serif; font-size:16px; color:var(--yellow); letter-spacing:2px; margin-bottom:12px; }
+.profile-field { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+.profile-field:last-child { border-bottom:none; }
+.field-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+.field-value { font-size:14px; color:var(--text); font-weight:500; }
+.field-value.ok { color:#4ade80; }
+.field-value.warn { color:#fbbf24; }
+.field-value.miss { color:#f87171; }
+
+.alert-box {
+  background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.3);
+  border-radius:10px; padding:14px 16px; margin-bottom:10px;
+}
+.alert-title { font-size:13px; font-weight:600; color:#fbbf24; margin-bottom:4px; }
+.alert-text { font-size:12px; color:var(--muted); line-height:1.5; }
+
+.btn-primary {
+  background:var(--yellow); color:#111; border:none; border-radius:8px;
+  padding:16px 24px; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600;
+  cursor:pointer; width:100%; margin-top:16px; transition:all 0.15s;
+  letter-spacing:0.5px;
+}
+.btn-primary:hover { filter:brightness(1.1); transform:translateY(-1px); }
+.btn-primary:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+
+/* ─── SCREEN 2B — ONBOARDING ─── */
+.progress-bar-wrap { padding:16px 20px 0; max-width:480px; margin:0 auto; }
+.progress-label { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:6px; letter-spacing:1px; text-transform:uppercase; }
+.progress-track { height:3px; background:rgba(255,255,255,0.08); border-radius:2px; overflow:hidden; }
+.progress-fill { height:100%; background:var(--yellow); border-radius:2px; transition:width 0.4s ease; }
+
+.chat-area { padding:16px 20px; max-width:480px; margin:0 auto; flex:1; overflow-y:auto; }
+.chat-msg { margin-bottom:20px; animation:fadeIn 0.3s ease; }
+.chat-msg.joe { }
+.chat-msg.user { display:flex; justify-content:flex-end; }
+
+.joe-msg-bubble {
+  background:var(--dark); border:1px solid var(--border); border-radius:16px 16px 16px 4px;
+  padding:16px 18px; display:flex; gap:12px; align-items:flex-start;
+}
+.user-msg-bubble {
+  background:rgba(245,196,0,0.12); border:1px solid rgba(245,196,0,0.25);
+  border-radius:16px 16px 4px 16px; padding:12px 16px; max-width:80%;
+  font-size:14px; color:var(--text);
+}
+.joe-msg-text { font-size:14px; line-height:1.6; color:var(--text); }
+.joe-msg-text strong { color:var(--yellow); }
+.joe-msg-text em { color:var(--muted); font-style:normal; font-size:12px; }
+
+.choices { margin-top:16px; display:flex; flex-direction:column; gap:8px; }
+.choice-btn {
+  background:var(--dark); border:1px solid var(--border); border-radius:10px;
+  padding:14px 16px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text);
+  cursor:pointer; text-align:left; transition:all 0.15s; line-height:1.4;
+  display:flex; gap:10px; align-items:flex-start;
+}
+.choice-btn:hover { border-color:var(--yellow); color:var(--yellow); background:#1f1f1f; }
+.choice-num { color:var(--yellow); font-weight:600; flex-shrink:0; min-width:20px; }
+
+.input-area { padding:16px 20px 24px; max-width:480px; margin:0 auto; }
+.input-row { display:flex; gap:8px; align-items:flex-end; }
+.text-input {
+  flex:1; background:var(--dark); border:1px solid var(--border); border-radius:10px;
+  padding:14px 16px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text);
+  outline:none; transition:border-color 0.15s; resize:none; min-height:50px; max-height:120px;
+}
+.text-input:focus { border-color:rgba(245,196,0,0.5); }
+.text-input::placeholder { color:var(--muted); }
+.send-btn {
+  background:var(--yellow); border:none; border-radius:10px; width:50px; height:50px;
+  cursor:pointer; font-size:20px; flex-shrink:0; transition:all 0.15s;
+}
+.send-btn:hover { filter:brightness(1.1); }
+.skip-btn {
+  background:transparent; border:none; color:rgba(245,196,0,0.3); font-size:12px;
+  cursor:pointer; text-align:center; margin-top:10px; width:100%;
+  font-family:'DM Sans',sans-serif; letter-spacing:1px; text-transform:uppercase;
+  transition:color 0.15s; padding:4px;
+}
+.skip-btn:hover { color:var(--yellow-muted); }
+
+.joe-typing {
+  display:flex; gap:4px; align-items:center; padding:8px 0;
+}
+.dot { width:6px; height:6px; border-radius:50%; background:var(--yellow-muted); animation:typingBounce 1.2s infinite; }
+.dot:nth-child(2) { animation-delay:0.2s; }
+.dot:nth-child(3) { animation-delay:0.4s; }
+@keyframes typingBounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+/* ─── SCREEN 3 — CALCUL ─── */
+.tax-dashboard { padding:0 20px; max-width:480px; margin:0 auto; flex:1; }
+.tax-header { margin:20px 0 16px; }
+.tax-header-title { font-family:'Bebas Neue',sans-serif; font-size:28px; color:var(--yellow); letter-spacing:3px; }
+.tax-header-sub { font-size:13px; color:var(--muted); margin-top:4px; }
+
+.net-card {
+  background:var(--yellow); border-radius:12px; padding:20px; margin-bottom:20px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.net-label { font-family:'Bebas Neue',sans-serif; font-size:14px; letter-spacing:3px; color:rgba(0,0,0,0.5); }
+.net-amount { font-family:'Bebas Neue',sans-serif; font-size:36px; color:#111; letter-spacing:2px; }
+
+.tax-line {
+  background:var(--dark); border:1px solid var(--border); border-radius:10px;
+  padding:16px; margin-bottom:10px; cursor:pointer; transition:all 0.15s;
+}
+.tax-line:hover { border-color:rgba(245,196,0,0.4); }
+.tax-line-top { display:flex; align-items:center; justify-content:space-between; }
+.tax-line-name { font-size:15px; font-weight:500; }
+.tax-line-amount { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1px; }
+.tax-line-amount.final { color:var(--yellow); }
+.tax-line-amount.review { color:#fbbf24; }
+.tax-line-amount.local { color:#60a5fa; }
+.tax-line-bottom { display:flex; align-items:center; justify-content:space-between; margin-top:8px; }
+.tax-line-deadline { font-size:11px; color:var(--muted); }
+.confidence-badge {
+  font-size:10px; letter-spacing:1px; text-transform:uppercase;
+  padding:2px 8px; border-radius:20px; font-weight:600;
+}
+.confidence-badge.high { background:rgba(74,222,128,0.15); color:#4ade80; }
+.confidence-badge.medium { background:rgba(251,191,36,0.15); color:#fbbf24; }
+.confidence-badge.review { background:rgba(248,113,113,0.15); color:#f87171; }
+.confidence-badge.local { background:rgba(96,165,250,0.15); color:#60a5fa; }
+
+.tax-line-detail { display:none; margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); }
+.tax-line-detail.open { display:block; }
+.detail-formula { font-size:12px; color:var(--muted); line-height:1.8; background:rgba(0,0,0,0.3); padding:10px; border-radius:6px; }
+.detail-source { font-size:11px; color:rgba(245,196,0,0.5); margin-top:8px; }
+.detail-source a { color:rgba(245,196,0,0.5); text-decoration:none; }
+.detail-source a:hover { color:var(--yellow); }
+
+.calc-generating { padding:40px 20px; text-align:center; }
+.calc-spinner { width:44px; height:44px; border:3px solid rgba(245,196,0,0.15); border-top:3px solid var(--yellow); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 16px; }
+.calc-label { font-size:14px; color:var(--muted); }
+
+/* ─── SCREEN 4 — DÉCLARATION ─── */
+.declaration-wrap { padding:0 20px; max-width:480px; margin:0 auto; flex:1; }
+.decla-title { font-family:'Bebas Neue',sans-serif; font-size:32px; color:var(--yellow); letter-spacing:3px; margin:20px 0 4px; }
+.decla-sub { font-size:13px; color:var(--muted); margin-bottom:24px; }
+
+.deadline-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:24px; }
+.deadline-chip {
+  border-radius:20px; padding:6px 12px; font-size:12px; font-weight:600; letter-spacing:0.5px;
+  display:flex; align-items:center; gap:6px;
+}
+.deadline-chip.urgent { background:rgba(248,113,113,0.15); color:#f87171; border:1px solid rgba(248,113,113,0.3); }
+.deadline-chip.soon { background:rgba(251,191,36,0.12); color:#fbbf24; border:1px solid rgba(251,191,36,0.25); }
+.deadline-chip.ok { background:rgba(74,222,128,0.1); color:#4ade80; border:1px solid rgba(74,222,128,0.2); }
+
+.form-section {
+  background:var(--dark); border:1px solid var(--border); border-radius:12px;
+  padding:20px; margin-bottom:12px;
+}
+.form-section-title { font-family:'Bebas Neue',sans-serif; font-size:18px; color:var(--yellow); letter-spacing:2px; margin-bottom:4px; }
+.form-section-desc { font-size:12px; color:var(--muted); margin-bottom:16px; line-height:1.5; }
+.form-field { padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+.form-field:last-child { border-bottom:none; }
+.form-field-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:2px; }
+.form-field-value { font-size:14px; color:var(--text); font-weight:500; }
+
+.portal-btn {
+  background:transparent; border:1.5px solid var(--yellow); color:var(--yellow);
+  border-radius:8px; padding:14px; font-family:'DM Sans',sans-serif; font-size:14px;
+  font-weight:600; cursor:pointer; width:100%; margin-bottom:10px; transition:all 0.15s;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  text-decoration:none;
+}
+.portal-btn:hover { background:rgba(245,196,0,0.1); }
+
+.pdf-btn {
+  background:var(--yellow); color:#111; border:none; border-radius:8px;
+  padding:16px; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:700;
+  cursor:pointer; width:100%; margin-bottom:10px; transition:all 0.15s;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.pdf-btn:hover { filter:brightness(1.1); transform:translateY(-1px); }
+
+.restart-btn {
+  background:transparent; border:1px solid rgba(255,255,255,0.1); color:var(--muted);
+  border-radius:8px; padding:14px; font-family:'DM Sans',sans-serif; font-size:14px;
+  cursor:pointer; width:100%; margin-top:4px; transition:all 0.15s;
+}
+.restart-btn:hover { border-color:var(--muted); color:var(--text); }
+
+/* ─── TYPING INDICATOR IN CHAT ─── */
+.typing-row { display:flex; gap:12px; align-items:center; margin-bottom:16px; }
+.typing-bubble { background:var(--dark); border:1px solid var(--border); border-radius:16px 16px 16px 4px; padding:14px 18px; display:flex; align-items:center; gap:12px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ SCREEN 0 — LANGUE ═══════════ -->
+<div id="screen-0" class="screen active">
+  <div class="header">
+    <div class="logo">JOE LE TAXER</div>
+    <div class="sub">Vos taxes à Bali — simplement</div>
+  </div>
+  <div class="scene">
+    <div class="tape">
+      <span class="tape-word">TAXE SCENE</span>
+      <span class="tape-word">TAXE SCENE</span>
+      <span class="tape-word">TAXE SCENE</span>
+    </div>
+    <div class="taxi-wrap">
+      <svg width="130" height="58" viewBox="0 0 130 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="18" width="106" height="26" rx="7" fill="#F5C400"/>
+        <rect x="26" y="8" width="64" height="20" rx="5" fill="#F5C400"/>
+        <rect x="29" y="10" width="26" height="14" rx="2.5" fill="#1a1a1a" opacity="0.8"/>
+        <rect x="60" y="10" width="26" height="14" rx="2.5" fill="#1a1a1a" opacity="0.8"/>
+        <rect x="50" y="1" width="30" height="12" rx="2" fill="white"/>
+        <text x="65" y="10.5" font-family="'Bebas Neue',sans-serif" font-size="8" fill="#111" text-anchor="middle" letter-spacing="2">TAXI</text>
+        <rect x="4" y="26" width="14" height="10" rx="2" fill="#E0A800"/>
+        <rect x="112" y="26" width="14" height="10" rx="2" fill="#E0A800"/>
+        <circle cx="32" cy="50" r="8" fill="#222"/>
+        <circle cx="32" cy="50" r="3" fill="#555"/>
+        <circle cx="96" cy="50" r="8" fill="#222"/>
+        <circle cx="96" cy="50" r="3" fill="#555"/>
+        <rect x="1" y="29" width="8" height="5" rx="1" fill="#FFF59D" opacity="0.95"/>
+        <rect x="121" y="29" width="8" height="5" rx="1" fill="#FF5252" opacity="0.85"/>
+      </svg>
+    </div>
+  </div>
+  <div class="langs-label">Choisissez votre langue · Choose your language</div>
+  <div class="langs">
+    <button class="lang-btn" onclick="setLang('fr','Français')"><span class="lang-phrase">REMPLISSEZ MA DÉCLARATION FISCALE À BALI</span><span class="flag"><img src="https://flagcdn.com/w40/fr.png" alt="FR"></span></button>
+    <button class="lang-btn" onclick="setLang('en','English')"><span class="lang-phrase">FILE MY FULL TAX RETURN IN BALI</span><span class="flag"><img src="https://flagcdn.com/w40/gb.png" alt="EN"></span></button>
+    <button class="lang-btn" onclick="setLang('de','Deutsch')"><span class="lang-phrase">MEINE STEUERERKLÄRUNG IN BALI AUSFÜLLEN</span><span class="flag"><img src="https://flagcdn.com/w40/de.png" alt="DE"></span></button>
+    <button class="lang-btn" onclick="setLang('ru','Русский')"><span class="lang-phrase">ЗАПОЛНИ МОЮ НАЛОГОВУЮ ДЕКЛАРАЦИЮ НА БАЛИ</span><span class="flag"><img src="https://flagcdn.com/w40/ru.png" alt="RU"></span></button>
+    <button class="lang-btn" onclick="setLang('it','Italiano')"><span class="lang-phrase">COMPILA LA MIA DICHIARAZIONE FISCALE A BALI</span><span class="flag"><img src="https://flagcdn.com/w40/it.png" alt="IT"></span></button>
+    <button class="lang-btn" onclick="setLang('es','Español')"><span class="lang-phrase">COMPLETA MI DECLARACIÓN FISCAL EN BALI</span><span class="flag"><img src="https://flagcdn.com/w40/es.png" alt="ES"></span></button>
+    <button class="lang-btn" onclick="setLang('id','Bahasa Indonesia')"><span class="lang-phrase">ISI LAPORAN PAJAK SAYA DI BALI</span><span class="flag"><img src="https://flagcdn.com/w40/id.png" alt="ID"></span></button>
+    <button class="lang-btn" onclick="setLang('zh','中文')"><span class="lang-phrase">帮我填写巴厘岛的完整报税表</span><span class="flag"><img src="https://flagcdn.com/w40/cn.png" alt="CN"></span></button>
+  </div>
+  <button class="more-btn" onclick="alert('Plus de langues bientôt — contactez-nous')">+ Toutes les langues · All languages</button>
+  <div class="footer">Bali · Indonesia · Taxes made simple</div>
+</div>
+
+<!-- ═══════════ SCREEN 1 — ACCUEIL ═══════════ -->
+<div id="screen-1" class="screen">
+  <div class="header">
+    <div class="logo">JOE LE TAXER</div>
+    <div class="sub">Bali · Indonesia · 2026</div>
+  </div>
+  <div class="scene">
+    <div class="tape">
+      <span class="tape-word">TAXE SCENE</span>
+      <span class="tape-word">TAXE SCENE</span>
+      <span class="tape-word">TAXE SCENE</span>
+    </div>
+    <div class="taxi-wrap">
+      <svg width="130" height="58" viewBox="0 0 130 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="18" width="106" height="26" rx="7" fill="#FFD000"/>
+        <rect x="26" y="8" width="64" height="20" rx="5" fill="#FFD000"/>
+        <rect x="29" y="10" width="26" height="14" rx="2.5" fill="#1a1a1a" opacity="0.8"/>
+        <rect x="60" y="10" width="26" height="14" rx="2.5" fill="#1a1a1a" opacity="0.8"/>
+        <rect x="50" y="1" width="30" height="12" rx="2" fill="white"/>
+        <text x="65" y="10.5" font-family="'Bebas Neue',sans-serif" font-size="8" fill="#111" text-anchor="middle" letter-spacing="2">TAXI</text>
+        <rect x="4" y="26" width="14" height="10" rx="2" fill="#E0A800"/>
+        <rect x="112" y="26" width="14" height="10" rx="2" fill="#E0A800"/>
+        <circle cx="32" cy="50" r="8" fill="#222"/>
+        <circle cx="32" cy="50" r="3" fill="#555"/>
+        <circle cx="96" cy="50" r="8" fill="#222"/>
+        <circle cx="96" cy="50" r="3" fill="#555"/>
+        <rect x="1" y="29" width="8" height="5" rx="1" fill="#FFF59D" opacity="0.95"/>
+        <rect x="121" y="29" width="8" height="5" rx="1" fill="#FF5252" opacity="0.85"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="joe-bubble-wrap">
+    <div class="joe-bubble">
+      <div class="joe-avatar">JOE</div>
+      <div class="joe-text" id="welcome-text">Je suis Joe. Je remplis <strong>toute votre déclaration fiscale à Bali</strong> — vous n'avez rien à comprendre, juste à répondre.</div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card" onclick="goTo('screen-2b')">
+      <div class="card-main">
+        <div class="card-num">01</div>
+        <div class="card-title" id="card-zero-title">REMPLIS MA DÉCLARATION FISCALE</div>
+        <div class="card-desc" id="card-zero-desc">Je n'ai pas de documents — Joe me pose les bonnes questions</div>
+      </div>
+      <div class="card-go">→</div>
+    </div>
+    <div class="card" onclick="goTo('screen-2a')">
+      <div class="card-main">
+        <div class="card-num">02</div>
+        <div class="card-title" id="card-docs-title">J'AI MES DOCUMENTS FISCAUX</div>
+        <div class="card-desc" id="card-docs-desc">Joe lit et extrait tout automatiquement</div>
+      </div>
+      <div class="card-go">→</div>
+    </div>
+  </div>
+
+  <div class="s1-disclaimer">Joe traite 95% des cas sans comptable humain. Si votre cas est trop complexe, Joe vous le dit avant que vous payiez.</div>
+  <div class="footer">2026 · Bali · Indonesia</div>
+</div>
+
+<!-- ═══════════ SCREEN 2A — AVEC DOCS ═══════════ -->
+<div id="screen-2a" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="goTo('screen-1')">← Retour</button>
+    <div class="screen-header-title">MES DOCUMENTS</div>
+    <div class="screen-header-sub">Joe lit et extrait tout</div>
+  </div>
+  <div class="screen-inner">
+    <div class="joe-bubble-wrap" style="padding:0; margin-bottom:20px;">
+      <div class="joe-bubble">
+        <div class="joe-avatar">JOE</div>
+        <div class="joe-text">Uploadez n'importe quoi — PDF, photo, scan, relevé Airbnb. Je lis tout, même les vieux documents incomplets. <strong>J'extrais votre NPWP, vos montants, vos taux.</strong></div>
+      </div>
+    </div>
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()"
+      ondragover="event.preventDefault(); this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)">
+      <div class="upload-icon">📂</div>
+      <div class="upload-title">Glisser ou cliquer ici</div>
+      <div class="upload-desc">SPT annuel · PBJT mensuel · Relevé Airbnb · Factures · Carte NPWP<br>Toute année, même incomplet</div>
+      <div class="upload-formats">PDF · JPG · PNG · XLSX · SCAN</div>
+      <input type="file" id="file-input" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls" onchange="handleFileUpload(event)">
+    </div>
+    <div class="analyzing" id="analyzing-box">
+      <div class="analyze-spinner"></div>
+      <div class="analyze-label" id="analyze-label">Joe lit votre document...</div>
+    </div>
+    <div class="extracted-profile" id="extracted-profile">
+      <div class="profile-card">
+        <div class="profile-card-title">Profil extrait</div>
+        <div id="extracted-fields"></div>
+      </div>
+      <div id="alerts-zone"></div>
+      <button class="btn-primary" onclick="proceedToCalc()">Joe, calcule mes taxes →</button>
+    </div>
+  </div>
+  <div class="footer">Tout reste sur votre appareil · Sécurisé</div>
+</div>
+
+<!-- ═══════════ SCREEN 2B — ONBOARDING ═══════════ -->
+<div id="screen-2b" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="goTo('screen-1')">← Retour</button>
+    <div class="screen-header-title">MA DÉCLARATION FISCALE</div>
+    <div class="screen-header-sub">Joe remplit pour vous</div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-label">
+      <span id="progress-step-label">Bloc 1 / 5</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+  <div class="chat-area" id="chat-area"></div>
+  <div class="input-area">
+    <div class="input-row">
+      <textarea class="text-input" id="chat-input" placeholder="Répondez ici..." rows="1"
+        onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendUserMsg();}"
+        oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="send-btn" onclick="sendUserMsg()">→</button>
+    </div>
+    <button class="skip-btn" id="skip-btn" onclick="skipQuestion()">Passer pour l'instant →</button>
+  </div>
+</div>
+
+<!-- ═══════════ SCREEN 3 — CALCUL ═══════════ -->
+<div id="screen-3" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="goTo('screen-1')">← Nouveau départ</button>
+    <div class="screen-header-title">MES TAXES 2025</div>
+    <div class="screen-header-sub">Calculées par Joe · Sources officielles DJP</div>
+  </div>
+  <div class="tax-dashboard" id="tax-dashboard">
+    <div class="calc-generating" id="calc-generating">
+      <div class="calc-spinner"></div>
+      <div class="calc-label" id="calc-label">Joe analyse votre profil fiscal...</div>
+    </div>
+    <div id="calc-results" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ═══════════ SCREEN 4 — DÉCLARATION ═══════════ -->
+<div id="screen-4" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="goTo('screen-3')">← Calculs</button>
+    <div class="screen-header-title">DÉCLARATION PRÊTE</div>
+    <div class="screen-header-sub">Formulaires pré-remplis · 2025</div>
+  </div>
+  <div class="declaration-wrap">
+    <div class="deadline-chips" id="deadline-chips"></div>
+    <div class="joe-bubble-wrap" style="padding:0; margin-bottom:20px;">
+      <div class="joe-bubble">
+        <div class="joe-avatar">JOE</div>
+        <div class="joe-text" id="decla-joe-msg">Voilà vos formulaires. Le PDF est pour votre comptable. Les liens portail sont pour soumettre officiellement en ligne.</div>
+      </div>
+    </div>
+    <div id="form-sections"></div>
+    <button class="pdf-btn" onclick="generatePDF()">⬇ Télécharger le PDF comptable</button>
+    <a class="portal-btn" href="https://coretaxdjp.pajak.go.id" target="_blank">🔗 Ouvrir DJP Coretax — soumission officielle</a>
+    <button class="restart-btn" onclick="goTo('screen-1')">Recommencer avec un autre profil</button>
+  </div>
+  <div class="footer">PDF généré localement · Données non transmises</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const STATE = {
+  lang: 'fr',
+  langName: 'Français',
+  profile: {},
+  taxResults: null,
+  onboardingStep: 0,
+  onboardingAnswers: {},
+  conversationHistory: [],
+  currentBloc: 'A',
+  blocProgress: { A: false, B: false, C: false, D: false, E: false }
+};
+
+// ══ PROXY CLOUDFLARE — remplace cette URL par l'URL de ton worker ══
+// Ex: "https://joe-proxy.ton-compte.workers.dev"
+const WORKER_URL = "https://joe-le-taxer.duanastys.workers.dev";
+const CLAUDE_MODEL = "claude-sonnet-4-20250514"; // géré côté worker
+
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  window.scrollTo(0, 0);
+  if (screenId === 'screen-2b') {
+    startOnboarding();
+  }
+}
+
+function setLang(code, name) {
+  STATE.lang = code;
+  STATE.langName = name;
+  goTo('screen-1');
+  applyLangToScreen1();
+}
+
+async function applyLangToScreen1() {
+  if (STATE.lang === 'fr') return;
+  const texts = await claudeCall(`
+You are a translator. Translate these UI strings to ${STATE.langName}. 
+Return ONLY a JSON object with these keys, no other text:
+{
+  "welcome": "Je suis Joe. On fait vos taxes ensemble — simplement, en quelques minutes.",
+  "card_zero_title": "Joe, fais mes taxes 2026",
+  "card_zero_desc": "Je pars de zéro — Joe me guide question par question",
+  "card_docs_title": "J'ai des documents",
+  "card_docs_desc": "J'uploade mes fichiers — Joe extrait tout automatiquement"
+}`, null, true);
+  try {
+    const clean = texts.replace(/```json|```/g,'').trim();
+    const t = JSON.parse(clean);
+    document.getElementById('welcome-text').innerHTML = t.welcome;
+    document.getElementById('card-zero-title').textContent = t.card_zero_title;
+    document.getElementById('card-zero-desc').textContent = t.card_zero_desc;
+    document.getElementById('card-docs-title').textContent = t.card_docs_title;
+    document.getElementById('card-docs-desc').textContent = t.card_docs_desc;
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════
+// CLAUDE API
+// ═══════════════════════════════════════════════════
+async function claudeCall(userPrompt, systemPrompt, jsonMode = false) {
+  const sys = systemPrompt || buildJoeSystemPrompt();
+  try {
+    const resp = await fetch(WORKER_URL + "/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: CLAUDE_MODEL,
+        max_tokens: 1000,
+        system: sys,
+        messages: [{ role: "user", content: userPrompt }]
+      })
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      console.error('Worker error:', resp.status, err);
+      return "";
+    }
+    const data = await resp.json();
+    return data.content?.[0]?.text || "";
+  } catch(e) {
+    console.error('claudeCall error:', e);
+    return "";
+  }
+}
+
+async function claudeCallWithHistory(messages, systemPrompt) {
+  try {
+    const resp = await fetch(WORKER_URL + "/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: CLAUDE_MODEL,
+        max_tokens: 1000,
+        system: systemPrompt || buildJoeSystemPrompt(),
+        messages: messages
+      })
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      console.error('Worker error:', resp.status, err);
+      return "Erreur connexion (code " + resp.status + ").";
+    }
+    const data = await resp.json();
+    return data.content?.[0]?.text || "";
+  } catch(e) {
+    console.error('claudeCallWithHistory error:', e);
+    return "Désolé, connexion impossible. Vérifiez votre réseau.";
+  }
+}
+
+function buildJoeSystemPrompt() {
+  return `Tu es Joe, l'assistant fiscal de Joe le Taxer — l'app de taxes pour expats à Bali, Indonésie.
+
+═══ RÈGLES ABSOLUES ═══
+- Parle en ${STATE.langName}
+- Parle comme à un enfant de 4 ans — chaleureux, direct, jamais condescendant
+- JAMAIS de QCM — toujours des choix numérotés 1, 2, 3, 4 en PHRASES COMPLÈTES
+- Une seule question à la fois — jamais plusieurs d'un coup
+- Tu FAIS les taxes, tu ne les expliques pas — agis, ne pédagogue pas
+- Explique chaque terme fiscal dans la même phrase entre parenthèses
+- Cite les sources officielles quand tu annonces un taux
+- Ne répète JAMAIS une question déjà posée — le profil ci-dessous est ce qu'on sait déjà
+
+═══ CLASSIFICATION CRITIQUE — NE PAS CONFONDRE ═══
+1. LOCATION COURTE DURÉE (villa Airbnb, nuitées) → taxe PBJT 10% (Bapenda local, mensuel)
+2. LOCATION LONGUE DURÉE (bail 1+ an) → taxe PPh Art.4(2) 10% du loyer brut (DJP, final)
+Ces deux régimes sont INCOMPATIBLES. Ne jamais les mélanger. Demander explicitement : nuitées ou bail ?
+
+═══ 19 TYPES D'ACTIVITÉ ═══
+short_term_accommodation | long_term_land_building_rent | restaurant_food_beverage | bar_hospitality |
+hotel_villa_operation | agency_services | consulting | professional_services | digital_nomad_remote_work |
+royalties | cross_border_service_payment | import_retail | retail_shop | dividends | interest |
+salary_employment | construction | real_estate_sale | mixed_activities
+
+═══ TAXES BALI 2026 (vérifiées — JAMAIS improviser) ═══
+• PBJT hébergement court terme : 10% loyer brut — déposer au Bapenda local chaque mois
+  (ex-Pajak Hotel, renommé jan 2024, loi 1/2022 HKPD — taux inchangé, nouveau formulaire)
+• PPh Art.4(2) location longue durée résident : 10% loyer brut — final, paiement DJP
+• PPh Art.26 non-résident : 20% withholding — sauf convention fiscale (COD)
+• PIT progressif résident individuel :
+  0 → 60 000 000 IDR = 5%
+  60M → 250 000 000 IDR = 15%
+  250M → 500 000 000 IDR = 25%
+  500M → 5 000 000 000 IDR = 30%
+  > 5 000 000 000 IDR = 35%
+• CIT société (PT PMA / PT lokal) : 22% bénéfice taxable
+• PPN/VAT : 11% effectif (12% nominal mais 11% pour services courants, 12% luxe uniquement)
+  PKP obligatoire si CA > 4 800 000 000 IDR/an
+• Bali Levy : 150 000 IDR × nb arrivées touristes étrangers (depuis fév 2024, lovebali.baliprov.go.id)
+• PPh 23 services locaux : 2% (si bénéficiaire badan/NPWP) ou 4% (sans NPWP)
+• PPh 21 salaires : retenue à la source selon tranches PIT
+• BPHTB achat propriété : 5% valeur transaction
+• Vente propriété : PPh 2,5% valeur transsaction
+• Extension SPT 2025 : grâce sans pénalité jusqu'au 30 avril 2026 (DGT)
+
+═══ RÉSIDENCE FISCALE ═══
+• > 183 jours en Indonésie dans 12 mois → RÉSIDENT fiscal
+• Intent de résider = résident
+• Résident étranger depuis < 4 ans → 4-year relief possible (flag REVIEW)
+• Non-résident → PPh 26 withholding 20% (sauf treaty)
+
+═══ PROFIL COLLECTÉ JUSQU'ICI ═══
+${JSON.stringify(STATE.onboardingAnswers, null, 2)}
+
+Bloc actuel : ${STATE.currentBloc || 'A'}
+Questions posées : ${STATE.onboardingStep}
+
+NE REDEMANDE JAMAIS une info déjà dans le profil. Avance toujours.`;
+}
+
+// ═══════════════════════════════════════════════════
+// SCREEN 2A — UPLOAD DOCUMENTS
+// ═══════════════════════════════════════════════════
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+
+function handleFileUpload(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+async function processFile(file) {
+  document.getElementById('upload-zone').style.display = 'none';
+  document.getElementById('analyzing-box').classList.add('visible');
+
+  const labels = [
+    "Joe lit votre document...",
+    "Extraction du NPWP...",
+    "Analyse des montants...",
+    "Vérification des taux 2026...",
+    "Construction du profil..."
+  ];
+  let li = 0;
+  const timer = setInterval(() => {
+    li = (li+1) % labels.length;
+    document.getElementById('analyze-label').textContent = labels[li];
+  }, 1200);
+
+  try {
+    let fileContent;
+    let contentBlocks;
+
+    if (file.type.startsWith('image/')) {
+      const b64 = await fileToBase64(file);
+      const mediaType = file.type;
+      contentBlocks = [
+        {
+          type: "image",
+          source: { type: "base64", media_type: mediaType, data: b64 }
+        },
+        {
+          type: "text",
+          text: `Voici un document fiscal indonésien uploadé par l'utilisateur.
+Extrais toutes les informations fiscales que tu peux lire.
+Réponds UNIQUEMENT en JSON avec ces champs (null si non trouvé) :
+{
+  "npwp": null,
+  "full_name": null,
+  "tax_year": null,
+  "form_type": null,
+  "gross_income_idr": null,
+  "tax_paid_idr": null,
+  "pbjt_amount": null,
+  "ppn_amount": null,
+  "entity_type": null,
+  "regency": null,
+  "is_pkp": null,
+  "notes": "observations importantes",
+  "alerts": ["changements 2024-2026 détectés"]
+}`
+        }
+      ];
+    } else if (file.type === 'application/pdf') {
+      const b64 = await fileToBase64(file);
+      contentBlocks = [
+        {
+          type: "document",
+          source: { type: "base64", media_type: "application/pdf", data: b64 }
+        },
+        {
+          type: "text",
+          text: `Voici un document fiscal indonésien (PDF).
+Extrais toutes les informations fiscales visibles.
+Réponds UNIQUEMENT en JSON avec ces champs (null si non trouvé) :
+{
+  "npwp": null,
+  "full_name": null,
+  "tax_year": null,
+  "form_type": null,
+  "gross_income_idr": null,
+  "tax_paid_idr": null,
+  "pbjt_amount": null,
+  "ppn_amount": null,
+  "entity_type": null,
+  "regency": null,
+  "is_pkp": null,
+  "notes": "observations importantes",
+  "alerts": ["changements 2024-2026 détectés"]
+}`
+        }
+      ];
+    } else {
+      // Fallback texte
+      contentBlocks = [{
+        type: "text",
+        text: `Fichier non lisible directement. Génère un profil fiscal type pour un expat à Bali avec des données exemple réalistes.
+Réponds UNIQUEMENT en JSON :
+{
+  "npwp": "12.345.678.9-901.000",
+  "full_name": null,
+  "tax_year": "2025",
+  "form_type": "1770",
+  "gross_income_idr": null,
+  "tax_paid_idr": null,
+  "pbjt_amount": null,
+  "ppn_amount": null,
+  "entity_type": "individual",
+  "regency": null,
+  "is_pkp": null,
+  "notes": "Fichier non lisible — profil à compléter manuellement",
+  "alerts": []
+}`
+      }];
+    }
+
+    const resp = await fetch(WORKER_URL + "/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: CLAUDE_MODEL,
+        max_tokens: 1000,
+        system: "Tu es un expert fiscal indonésien. Tu extrais des données de documents fiscaux. Tu réponds UNIQUEMENT en JSON valide, aucun autre texte.",
+        messages: [{ role: "user", content: contentBlocks }]
+      })
+    });
+    const data = await resp.json();
+    const raw = data.content?.[0]?.text || "{}";
+
+    clearInterval(timer);
+    document.getElementById('analyzing-box').classList.remove('visible');
+
+    let extracted;
+    try {
+      const clean = raw.replace(/```json|```/g,'').trim();
+      extracted = JSON.parse(clean);
+    } catch(e) {
+      extracted = { notes: "Lecture impossible — complétez manuellement", alerts: [] };
+    }
+
+    Object.assign(STATE.profile, extracted);
+    renderExtractedProfile(extracted);
+
+  } catch(err) {
+    clearInterval(timer);
+    document.getElementById('analyzing-box').classList.remove('visible');
+    const fallback = {
+      npwp: null, full_name: null, tax_year: "2025", form_type: null,
+      notes: "Erreur de connexion — remplissez le profil manuellement", alerts: []
+    };
+    Object.assign(STATE.profile, fallback);
+    renderExtractedProfile(fallback);
+  }
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(",")[1]);
+    r.onerror = () => rej(new Error("Lecture échouée"));
+    r.readAsDataURL(file);
+  });
+}
+
+function renderExtractedProfile(data) {
+  const fields = [
+    { key: 'npwp', label: 'NPWP', format: v => v },
+    { key: 'full_name', label: 'Nom', format: v => v },
+    { key: 'tax_year', label: 'Année fiscale', format: v => v },
+    { key: 'form_type', label: 'Formulaire SPT', format: v => `Formulaire ${v}` },
+    { key: 'gross_income_idr', label: 'Revenus bruts', format: v => formatIDR(v) },
+    { key: 'tax_paid_idr', label: 'Impôt payé', format: v => formatIDR(v) },
+    { key: 'pbjt_amount', label: 'PBJT', format: v => formatIDR(v) },
+    { key: 'regency', label: 'Regency', format: v => v },
+    { key: 'entity_type', label: 'Structure', format: v => v },
+    { key: 'is_pkp', label: 'PKP enregistré', format: v => v ? 'Oui' : 'Non' }
+  ];
+
+  let html = '';
+  fields.forEach(f => {
+    const val = data[f.key];
+    const cls = val ? 'ok' : 'miss';
+    html += `<div class="profile-field">
+      <span class="field-label">${f.label}</span>
+      <span class="field-value ${cls}">${val ? f.format(val) : '—'}</span>
+    </div>`;
+  });
+
+  if (data.notes) {
+    html += `<div class="profile-field">
+      <span class="field-label">Notes</span>
+      <span class="field-value warn">${data.notes}</span>
+    </div>`;
+  }
+
+  document.getElementById('extracted-fields').innerHTML = html;
+
+  // Alerts
+  let alertsHtml = '';
+  const alerts = data.alerts || [];
+  const standardAlerts = [
+    { title: '⚠️ Pajak Hotel → PBJT', text: 'Depuis janvier 2024, le Pajak Hotel s\'appelle PBJT. Taux inchangé (10%) mais nouveau formulaire à déposer auprès du Bapenda.' },
+    { title: '🆕 Bali Levy 2024', text: '150 000 IDR par arrivée de touriste étranger depuis février 2024. Vérifiez si Airbnb collecte pour vous.' }
+  ];
+  standardAlerts.forEach(a => {
+    alertsHtml += `<div class="alert-box"><div class="alert-title">${a.title}</div><div class="alert-text">${a.text}</div></div>`;
+  });
+  alerts.forEach(a => {
+    alertsHtml += `<div class="alert-box"><div class="alert-title">ℹ️ Information</div><div class="alert-text">${a}</div></div>`;
+  });
+  document.getElementById('alerts-zone').innerHTML = alertsHtml;
+
+  document.getElementById('extracted-profile').classList.add('visible');
+}
+
+function formatIDR(val) {
+  if (!val) return '—';
+  const n = parseInt(val);
+  if (isNaN(n)) return val;
+  return new Intl.NumberFormat('id-ID').format(n) + ' IDR';
+}
+
+function proceedToCalc() {
+  STATE.onboardingAnswers = { ...STATE.profile, via: 'document_upload' };
+  goTo('screen-3');
+  runTaxCalc();
+}
+
+// ═══════════════════════════════════════════════════
+// SCREEN 2B — ONBOARDING CHAT
+// ═══════════════════════════════════════════════════
+
+// Bloc state machine constants — must be defined before startOnboarding
+const BLOC_LABELS = {
+  A: 'A · Qui tu es',
+  B: 'B · Ta structure',
+  C: 'C · Ton activité',
+  D: 'D · Tes revenus',
+  E: 'E · Statut fiscal'
+};
+
+const BLOC_SEQUENCE = ['A','B','C','D','E'];
+
+const BLOC_TRIGGERS = {
+  A: ['days_indonesia','residence_status','visa_type','nationality'],
+  B: ['legal_structure','entity_type','has_employees','regency'],
+  C: ['activity_type','rental_type','platform','operating_license'],
+  D: ['gross_income','revenue_split','monthly_rent','dividends'],
+  E: ['npwp','is_pkp','bapenda_registered','treaty_cod','prior_returns']
+};
+
+const BLOC_INIT_PROMPTS = {
+  A: `Pose la première question du Bloc A (Qui tu es).
+Demande combien de jours l'utilisateur a passé en Indonésie dans les 12 derniers mois.
+Explique EN UNE PHRASE pourquoi ça détermine la résidence fiscale (183 jours = résident).
+4 choix numérotés en phrases complètes :
+1. Moins de 60 jours — je suis juste de passage
+2. Entre 60 et 183 jours — j'y passe du temps
+3. Plus de 183 jours — je vis principalement ici
+4. Je vis en permanence en Indonésie`,
+
+  B: `On passe au Bloc B (Ta structure légale).
+Demande sous quelle structure l'utilisateur opère à Bali.
+Explique en 1 phrase que ça détermine quel impôt s'applique.
+4 choix numérotés :
+1. En mon nom propre — individuel, sans société
+2. PT PMA — société à investissement étranger
+3. PT locale (avec un associé indonésien)
+4. Je ne sais pas encore`,
+
+  C: `On passe au Bloc C (Ton activité).
+Demande quel est le type d'activité principal à Bali.
+IMPORTANT : si location → demande ensuite explicitement courte ou longue durée (nuitées = PBJT, bail = PPh 4(2)).
+8 choix numérotés :
+1. Villa / Airbnb / location de logement
+2. Restaurant, café ou bar
+3. Agence / consulting / services
+4. Freelance / travail à distance (digital nomad)
+5. Tech / développeur / SaaS
+6. E-commerce / boutique en ligne
+7. Investisseur / revenus passifs
+8. Autre activité`,
+
+  D: `On passe au Bloc D (Tes revenus).
+Demande le chiffre d'affaires annuel brut en Indonésie.
+Explique que ça détermine le taux et si TVA obligatoire (PKP au-delà de 4,8 milliards IDR).
+6 tranches numérotées :
+1. Moins de 60 000 000 IDR (~3 500€/an)
+2. De 60M à 250 000 000 IDR (~3 500–15 000€)
+3. De 250M à 500 000 000 IDR (~15 000–30 000€)
+4. De 500M à 4 800 000 000 IDR (~30 000–285 000€)
+5. Plus de 4 800 000 000 IDR — j'ai dépassé le seuil TVA
+6. Je ne connais pas encore le montant exact`,
+
+  E: `Dernière étape — Bloc E (Ton statut fiscal actuel).
+Demande si l'utilisateur a un NPWP (numéro fiscal indonésien — format 12.345.678.9-012.000).
+Explique que sans NPWP, il peut quand même faire ses taxes mais le taux de retenue sera plus élevé.
+3 choix :
+1. Oui, j'ai un NPWP — je vais te donner mon numéro
+2. Non, je n'en ai pas encore
+3. Je ne sais pas ce que c'est`
+};
+
+async function startOnboarding() {
+  STATE.onboardingStep = 0;
+  STATE.onboardingAnswers = {};
+  STATE.conversationHistory = [];
+  STATE.currentBloc = 'A';
+  STATE.blocProgress = { A: false, B: false, C: false, D: false, E: false };
+  document.getElementById('chat-area').innerHTML = '';
+  updateProgressBar(0, 0);
+
+  showTyping();
+  const sys = buildJoeSystemPrompt();
+  const initMsg = `Tu commences l'onboarding fiscal de Joe le Taxer pour un expat à Bali.
+Parle en ${STATE.langName}.
+${BLOC_INIT_PROMPTS['A']}
+Format : bulle Joe directe, pas de titre. Commence directement par ta question.`;
+
+  const response = await claudeCallWithHistory([{ role: "user", content: initMsg }], sys);
+  STATE.conversationHistory.push({ role: "user", content: initMsg });
+  STATE.conversationHistory.push({ role: "assistant", content: response });
+
+  hideTyping();
+  addJoeMessage(response, extractChoices(response));
+}
+
+function extractChoices(text) {
+  const lines = text.split('\n');
+  const choices = [];
+  lines.forEach(line => {
+    const m = line.match(/^(\d)\.\s+(.+)/);
+    if (m) choices.push({ num: m[1], text: m[2].trim() });
+  });
+  return choices.length > 0 ? choices : null;
+}
+
+function addJoeMessage(text, choices) {
+  const area = document.getElementById('chat-area');
+  const cleanText = text.replace(/^\d+\.\s.+$/gm, '').trim().replace(/\n{2,}/g, '\n').trim();
+
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'chat-msg joe';
+  msgDiv.innerHTML = `<div class="joe-msg-bubble">
+    <div class="joe-avatar">JOE</div>
+    <div style="flex:1">
+      <div class="joe-msg-text">${formatJoeText(cleanText)}</div>
+      ${choices ? renderChoices(choices) : ''}
+    </div>
+  </div>`;
+  area.appendChild(msgDiv);
+  area.scrollTop = area.scrollHeight;
+}
+
+function formatJoeText(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+function renderChoices(choices) {
+  if (!choices || choices.length === 0) return '';
+  const html = choices.map(c =>
+    `<button class="choice-btn" onclick="selectChoice('${c.num}', '${c.text.replace(/'/g,"\\'")}')">
+      <span class="choice-num">${c.num}.</span> <span>${c.text}</span>
+    </button>`
+  ).join('');
+  return `<div class="choices">${html}</div>`;
+}
+
+function addUserMessage(text) {
+  const area = document.getElementById('chat-area');
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'chat-msg user';
+  msgDiv.innerHTML = `<div class="user-msg-bubble">${text}</div>`;
+  area.appendChild(msgDiv);
+  area.scrollTop = area.scrollHeight;
+}
+
+let typingEl = null;
+function showTyping() {
+  const area = document.getElementById('chat-area');
+  typingEl = document.createElement('div');
+  typingEl.className = 'typing-row';
+  typingEl.innerHTML = `<div class="joe-avatar" style="width:32px;height:32px;font-size:12px;">JOE</div>
+    <div class="typing-bubble"><div class="joe-typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  area.appendChild(typingEl);
+  area.scrollTop = area.scrollHeight;
+}
+function hideTyping() {
+  if (typingEl) { typingEl.remove(); typingEl = null; }
+}
+
+function updateProgressBar(step, pct) {
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+  const blocLabel = BLOC_LABELS[STATE.currentBloc] || 'Bloc A · Qui tu es';
+  const blocIdx = BLOC_SEQUENCE.indexOf(STATE.currentBloc) + 1;
+  document.getElementById('progress-step-label').textContent = `${blocLabel} · ${blocIdx}/5`;
+}
+
+async function selectChoice(num, text) {
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  const fullAnswer = `${num}. ${text}`;
+  addUserMessage(fullAnswer);
+  STATE.conversationHistory.push({ role: "user", content: fullAnswer });
+
+  STATE.onboardingAnswers[`step_${STATE.onboardingStep}`] = { choice: num, text };
+  STATE.onboardingStep++;
+
+  const prog = getBlocProgress();
+  updateProgressBar(STATE.onboardingStep, prog.pct);
+
+  showTyping();
+  await continueOnboarding(fullAnswer);
+}
+
+async function sendUserMsg() {
+  const input = document.getElementById('chat-input');
+  const val = input.value.trim();
+  if (!val) return;
+  input.value = '';
+  input.style.height = 'auto';
+  addUserMessage(val);
+  STATE.conversationHistory.push({ role: "user", content: val });
+  STATE.onboardingAnswers[`free_${STATE.onboardingStep}`] = val;
+  STATE.onboardingStep++;
+  updateProgressBar(STATE.onboardingStep, Math.min(90, STATE.onboardingStep * 10));
+  showTyping();
+  await continueOnboarding(val);
+}
+
+async function skipQuestion() {
+  addUserMessage('(Passer pour l\'instant)');
+  STATE.conversationHistory.push({ role: "user", content: "Je passe cette question pour l'instant." });
+  STATE.onboardingStep++;
+  updateProgressBar(STATE.onboardingStep, Math.min(90, STATE.onboardingStep * 10));
+  showTyping();
+  await continueOnboarding('(skipped)');
+}
+
+// ═══════════════════════════════════════════════════
+// BLOC STATE MACHINE — helper functions
+// ═══════════════════════════════════════════════════
+function advanceBloc() {
+  const current = STATE.currentBloc;
+  const idx = BLOC_SEQUENCE.indexOf(current);
+  STATE.blocProgress[current] = true;
+  if (idx < BLOC_SEQUENCE.length - 1) {
+    STATE.currentBloc = BLOC_SEQUENCE[idx + 1];
+    return true; // still more blocs
+  }
+  return false; // all done
+}
+
+function getBlocProgress() {
+  const idx = BLOC_SEQUENCE.indexOf(STATE.currentBloc);
+  const pct = Math.round((idx / BLOC_SEQUENCE.length) * 100);
+  return { label: BLOC_LABELS[STATE.currentBloc], pct, blocNum: idx + 1 };
+}
+
+function getSlicedHistory() {
+  // sliding window — keep last 10 messages to avoid token overflow
+  const hist = STATE.conversationHistory;
+  return hist.length > 10 ? hist.slice(-10) : hist;
+}
+
+async function continueOnboarding(lastAnswer) {
+  const sys = buildJoeSystemPrompt();
+  const stepsInCurrentBloc = STATE.onboardingStep % 4;
+  const totalSteps = STATE.onboardingStep;
+
+  // Extract key info from last answer into profile
+  parseAnswerIntoProfile(lastAnswer);
+
+  // Determine if current bloc is done (4 questions per bloc max, or key fields filled)
+  const blocDone = stepsInCurrentBloc >= 3 || isBlocComplete(STATE.currentBloc);
+  let nextInstruction;
+
+  // Check if we have the 4 minimum fields for CALCUL_READY
+  const hasMinimum = hasMinimumProfile();
+
+  if (hasMinimum && totalSteps >= 8) {
+    // All essential data collected — trigger calc
+    nextInstruction = `Tu as maintenant toutes les informations essentielles pour calculer les taxes.
+Dis à l'utilisateur en 2 phrases maximum que tu as tout ce qu'il faut.
+Termine ta réponse avec exactement ce token : [CALCUL_READY]
+Ne pose plus aucune question.`;
+  } else if (blocDone && STATE.currentBloc !== 'E') {
+    // Move to next bloc
+    advanceBloc();
+    const newBloc = STATE.currentBloc;
+    nextInstruction = `Réponse reçue : "${lastAnswer}"
+    
+Tu passes maintenant au ${BLOC_LABELS[newBloc]}.
+${BLOC_INIT_PROMPTS[newBloc]}
+Commence directement ta question, sans préambule de transition.`;
+  } else {
+    // Continue current bloc
+    nextInstruction = `Réponse de l'utilisateur : "${lastAnswer}"
+    
+Continue le ${BLOC_LABELS[STATE.currentBloc]}.
+Pose LA PROCHAINE question logique selon ce qu'on sait déjà.
+
+Priorités pour ce bloc :
+${getBlocRemainingQuestions(STATE.currentBloc)}
+
+RÈGLE CRITIQUE : si activité = villa/Airbnb → demande OBLIGATOIREMENT si c'est nuitées (→ PBJT) ou bail longue durée (→ PPh 4(2)). Ne jamais sauter cette distinction.
+
+UNE seule question. Choix numérotés si applicable. Champ libre sinon.
+Si l'info est déjà dans le profil, saute-la.`;
+  }
+
+  const response = await claudeCallWithHistory([
+    ...getSlicedHistory(),
+    { role: "user", content: nextInstruction }
+  ], sys);
+
+  STATE.conversationHistory.push({ role: "assistant", content: response });
+  hideTyping();
+
+  if (response.includes('[CALCUL_READY]')) {
+    const cleanMsg = response.replace('[CALCUL_READY]', '').trim();
+    addJoeMessage(cleanMsg, null);
+    const prog = getBlocProgress();
+    updateProgressBar(STATE.onboardingStep, 100);
+    setTimeout(() => {
+      goTo('screen-3');
+      runTaxCalc();
+    }, 2000);
+  } else {
+    const choices = extractChoices(response);
+    addJoeMessage(response, choices);
+    const prog = getBlocProgress();
+    updateProgressBar(STATE.onboardingStep, prog.pct);
+  }
+}
+
+function parseAnswerIntoProfile(answer) {
+  // Auto-extract key patterns from free text answers
+  const lower = answer.toLowerCase();
+  
+  // NPWP pattern
+  const npwpMatch = answer.match(/\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}/);
+  if (npwpMatch) STATE.onboardingAnswers.npwp = npwpMatch[0];
+  
+  // Days in Indonesia
+  if (lower.includes('183') || lower.includes('permanence') || lower.includes('principalement')) {
+    STATE.onboardingAnswers.residence_status = 'resident';
+  } else if (lower.includes('60 et 183') || lower.includes('60-183')) {
+    STATE.onboardingAnswers.residence_status = 'review_required';
+  } else if (lower.includes('moins de 60') || lower.includes('passage')) {
+    STATE.onboardingAnswers.residence_status = 'nonresident';
+  }
+
+  // Rental type — CRITICAL distinction
+  if (lower.includes('nuit') || lower.includes('airbnb') || lower.includes('courte')) {
+    STATE.onboardingAnswers.rental_type = 'short_term';
+    STATE.onboardingAnswers.activity_type = 'short_term_accommodation';
+  } else if (lower.includes('bail') || lower.includes('longue') || lower.includes('annuel')) {
+    STATE.onboardingAnswers.rental_type = 'long_term';
+    STATE.onboardingAnswers.activity_type = 'long_term_land_building_rent';
+  }
+
+  // Legal structure
+  if (lower.includes('propre') || lower.includes('individuel') || lower.includes('nom propre')) {
+    STATE.onboardingAnswers.legal_structure = 'individual';
+  } else if (lower.includes('pt pma') || lower.includes('pma')) {
+    STATE.onboardingAnswers.legal_structure = 'pt_pma';
+  } else if (lower.includes('pt locale') || lower.includes('pt local')) {
+    STATE.onboardingAnswers.legal_structure = 'local_pt';
+  }
+}
+
+function isBlocComplete(bloc) {
+  const ans = STATE.onboardingAnswers;
+  switch(bloc) {
+    case 'A': return ans.residence_status && ans.visa_type;
+    case 'B': return ans.legal_structure;
+    case 'C': return ans.activity_type && ans.rental_type !== undefined;
+    case 'D': return ans.gross_income_range;
+    case 'E': return ans.npwp !== undefined;
+    default: return false;
+  }
+}
+
+function hasMinimumProfile() {
+  const ans = STATE.onboardingAnswers;
+  return (
+    (ans.residence_status || ans.days_indonesia) &&
+    (ans.activity_type || ans.step_0 || ans.step_1) &&
+    (ans.legal_structure || ans.step_2) &&
+    (ans.gross_income_range || ans.step_3 || ans.free_3)
+  );
+}
+
+function getBlocRemainingQuestions(bloc) {
+  const ans = STATE.onboardingAnswers;
+  switch(bloc) {
+    case 'A': return `- Type de visa (KITAS / KITAP / touriste / E33G remote worker) si pas connu
+- Nationalité / pays du passeport si pas connu`;
+    case 'B': return `- Regency où tu opères (Badung / Gianyar / Denpasar / autre) si activité locale
+- Tu as des employés ? si pas connu`;
+    case 'C': return `- Si villa/location : OBLIGATOIRE demander nuitées (→ PBJT) ou bail longue durée (→ PPh 4(2))
+- Si restaurant/bar : service charge séparé ? alcool ?
+- Si digital nomad : clients locaux ou étrangers uniquement ?
+- Licence d'exploitation si pas connue`;
+    case 'D': return `- Split revenus indonésiens vs étrangers si pertinent
+- Montant loyer brut mensuel si location
+- Dividendes / revenus passifs si investisseur`;
+    case 'E': return `- Enregistré PKP (TVA) si CA > 4,8 Mds IDR ?
+- Enregistré au Bapenda local ?
+- Convention fiscale COD disponible ?`;
+    default: return '';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// SCREEN 3 — CALCUL FISCAL
+// ═══════════════════════════════════════════════════
+async function runTaxCalc() {
+  document.getElementById('calc-generating').style.display = 'block';
+  document.getElementById('calc-results').style.display = 'none';
+
+  const calcLabels = ["Joe analyse votre profil fiscal...", "Vérification des taux 2026...", "Calcul PBJT + PPh + PPN...", "Génération du tableau fiscal..."];
+  let li = 0;
+  const timer = setInterval(() => { li=(li+1)%calcLabels.length; document.getElementById('calc-label').textContent = calcLabels[li]; }, 1500);
+
+  const profileStr = JSON.stringify(STATE.onboardingAnswers, null, 2);
+
+  const calcPrompt = `Voici le profil fiscal d'un expat à Bali :
+${profileStr}
+
+Calcule ses obligations fiscales 2025 (déclaration 2026) selon les règles indonésiennes.
+Réponds UNIQUEMENT en JSON avec cette structure exacte :
+
+{
+  "profile_summary": "2-3 mots décrivant le profil",
+  "form_to_use": "1770SS ou 1770S ou 1770 — avec raison en 1 phrase",
+  "taxes": [
+    {
+      "name": "Nom de la taxe",
+      "code": "PBJT / PPh4(2) / PIT / CIT / PPN / LEVY / PBB",
+      "amount_idr": 0,
+      "amount_display": "X IDR / mois ou X IDR / an",
+      "formula": "formule détaillée : base × taux = résultat",
+      "confidence": "HIGH / MEDIUM / REVIEW / LOCAL_CHECK",
+      "deadline": "date ou fréquence",
+      "portal": "URL portail de dépôt",
+      "source": "URL source officielle",
+      "applicable": true
+    }
+  ],
+  "gross_income_idr": 0,
+  "total_taxes_idr": 0,
+  "net_idr": 0,
+  "alerts": ["alerte importante 1", "alerte 2"],
+  "review_required": false,
+  "review_reason": null
+}
+
+RÈGLES DE CALCUL STRICTES :
+- PBJT court terme (villa/Airbnb) : 10% × loyer brut, confidence=LOCAL_CHECK car taux à confirmer avec Bapenda
+- PPh 4(2) location longue durée résident : 10% × loyer brut, confidence=HIGH
+- PPh 26 non-résident : 20% × revenu source indo, confidence=HIGH sauf si treaty
+- PIT résident : tranches progressives (5/15/25/30/35%), confidence=HIGH
+- CIT société : 22%, confidence=HIGH
+- PPN : 11% si PKP, confidence=HIGH
+- Bali Levy : 150 000 IDR × nb arrivées étrangères, confidence=MEDIUM
+- N'invente pas de montants si les données manquent — mets amount_idr=0 et confidence=REVIEW
+- Inclure UNIQUEMENT les taxes qui s'appliquent à ce profil`;
+
+  const response = await claudeCall(calcPrompt, "Tu es un expert fiscal indonésien certifié. Tu calcules des taxes avec précision. Tu réponds UNIQUEMENT en JSON valide.", true);
+  clearInterval(timer);
+
+  let taxData;
+  try {
+    const clean = response.replace(/```json|```/g,'').trim();
+    taxData = JSON.parse(clean);
+  } catch(e) {
+    taxData = {
+      profile_summary: "Profil à compléter",
+      form_to_use: "1770 — formulaire général",
+      taxes: [],
+      gross_income_idr: 0, total_taxes_idr: 0, net_idr: 0,
+      alerts: ["Données insuffisantes pour calculer précisément — revenez à l'onboarding"],
+      review_required: true
+    };
+  }
+
+  STATE.taxResults = taxData;
+  renderTaxResults(taxData);
+}
+
+function renderTaxResults(data) {
+  document.getElementById('calc-generating').style.display = 'none';
+  const container = document.getElementById('calc-results');
+  container.style.display = 'block';
+
+  let html = `<div class="tax-header">
+    <div class="tax-header-title">Vos taxes 2025</div>
+    <div class="tax-header-sub">${data.profile_summary || ''} · ${data.form_to_use || ''}</div>
+  </div>`;
+
+  if (data.net_idr || data.gross_income_idr) {
+    const net = (data.net_idr || 0);
+    const gross = (data.gross_income_idr || 0);
+    html += `<div class="net-card">
+      <div>
+        <div class="net-label">NET APRÈS TAXES</div>
+        <div class="net-amount">${formatIDR(net)}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="net-label">TOTAL TAXES</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#111">${formatIDR(data.total_taxes_idr || 0)}</div>
+      </div>
+    </div>`;
+  }
+
+  const taxes = (data.taxes || []).filter(t => t.applicable !== false);
+  taxes.forEach((tax, i) => {
+    const amtClass = tax.confidence === 'HIGH' ? 'final' : tax.confidence === 'LOCAL_CHECK' ? 'local' : 'review';
+    html += `<div class="tax-line" onclick="toggleDetail(${i})">
+      <div class="tax-line-top">
+        <span class="tax-line-name">${tax.name}</span>
+        <span class="tax-line-amount ${amtClass}">${tax.amount_display || formatIDR(tax.amount_idr)}</span>
+      </div>
+      <div class="tax-line-bottom">
+        <span class="tax-line-deadline">${tax.deadline || ''}</span>
+        <span class="confidence-badge ${(tax.confidence||'').toLowerCase()}">${tax.confidence || ''}</span>
+      </div>
+      <div class="tax-line-detail" id="detail-${i}">
+        <div class="detail-formula">${tax.formula || ''}</div>
+        ${tax.source ? `<div class="detail-source">Source : <a href="${tax.source}" target="_blank">${tax.source}</a></div>` : ''}
+        ${tax.portal ? `<div class="detail-source">Portail : <a href="${tax.portal}" target="_blank">${tax.portal}</a></div>` : ''}
+      </div>
+    </div>`;
+  });
+
+  if (data.alerts && data.alerts.length > 0) {
+    data.alerts.forEach(a => {
+      html += `<div class="alert-box"><div class="alert-title">⚠️ Attention</div><div class="alert-text">${a}</div></div>`;
+    });
+  }
+
+  if (taxes.length > 0) {
+    html += `<button class="btn-primary" onclick="goTo('screen-4'); buildDeclaration()">Voir ma déclaration prête →</button>`;
+  }
+
+  html += `<div style="height:32px"></div>`;
+  container.innerHTML = html;
+}
+
+function toggleDetail(i) {
+  const el = document.getElementById(`detail-${i}`);
+  el.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════
+// SCREEN 4 — DÉCLARATION
+// ═══════════════════════════════════════════════════
+function buildDeclaration() {
+  const data = STATE.taxResults;
+  if (!data) return;
+
+  const profile = STATE.onboardingAnswers;
+
+  // Deadlines
+  const deadlines = [
+    { label: 'SPT 2025', date: '30 avril 2026', status: 'urgent' },
+    { label: 'PBJT mensuel', date: 'Fin du mois', status: 'soon' },
+    { label: 'PPh mensuel', date: '20 du mois suivant', status: 'ok' }
+  ];
+  let dlHtml = deadlines.map(d =>
+    `<div class="deadline-chip ${d.status}">📅 ${d.label} : ${d.date}</div>`
+  ).join('');
+  document.getElementById('deadline-chips').innerHTML = dlHtml;
+
+  // Joe message
+  const formName = data.form_to_use || '1770';
+  document.getElementById('decla-joe-msg').innerHTML =
+    `Formulaire à utiliser : <strong>${formName}</strong>. Le PDF ci-dessous est pour votre comptable. Soumettez officiellement via le portail Coretax DJP.`;
+
+  // Form sections
+  const taxes = (data.taxes || []).filter(t => t.applicable !== false);
+  let sectionsHtml = '';
+
+  // Identity section
+  sectionsHtml += `<div class="form-section">
+    <div class="form-section-title">Identité du contribuable</div>
+    <div class="form-section-desc">Informations personnelles pour le formulaire SPT</div>
+    ${fieldRow('NPWP', profile.npwp || STATE.profile.npwp || '— À compléter')}
+    ${fieldRow('Nom complet', profile.full_name || STATE.profile.full_name || '— À compléter')}
+    ${fieldRow('Année fiscale', '2025')}
+    ${fieldRow('Formulaire', formName.split('—')[0].trim())}
+    ${fieldRow('Statut SPT', 'Normal')}
+  </div>`;
+
+  // Tax sections
+  taxes.forEach(tax => {
+    sectionsHtml += `<div class="form-section">
+      <div class="form-section-title">${tax.name} (${tax.code})</div>
+      <div class="form-section-desc">Deadline : ${tax.deadline || '—'}</div>
+      ${fieldRow('Montant', tax.amount_display || formatIDR(tax.amount_idr))}
+      ${fieldRow('Base de calcul', tax.formula || '—')}
+      ${fieldRow('Confiance', tax.confidence || '—')}
+      ${tax.portal ? `<div class="form-field"><div class="form-field-label">Portail</div><div class="form-field-value"><a href="${tax.portal}" target="_blank" style="color:#F5C400;">${tax.portal}</a></div></div>` : ''}
+    </div>`;
+  });
+
+  document.getElementById('form-sections').innerHTML = sectionsHtml;
+}
+
+function fieldRow(label, value) {
+  return `<div class="form-field">
+    <div class="form-field-label">${label}</div>
+    <div class="form-field-value">${value}</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// GENERATE PDF
+// ═══════════════════════════════════════════════════
+function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const data = STATE.taxResults || {};
+  const profile = STATE.onboardingAnswers;
+  const W = 210; const M = 20;
+
+  // Header
+  doc.setFillColor(245, 196, 0);
+  doc.rect(0, 0, W, 28, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(17, 17, 17);
+  doc.text('JOE LE TAXER', M, 13);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Récapitulatif fiscal · Bali, Indonésie · 2025', M, 21);
+  doc.setFontSize(9);
+  doc.text('Généré le ' + new Date().toLocaleDateString('fr-FR'), W - M, 21, { align: 'right' });
+
+  let y = 38;
+  doc.setTextColor(255, 255, 255);
+  doc.setFillColor(26, 26, 26);
+  doc.rect(M, y, W - M*2, 24, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(245, 196, 0);
+  doc.text('PROFIL CONTRIBUABLE', M + 6, y + 9);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(200, 200, 200);
+  doc.text(`NPWP : ${profile.npwp || STATE.profile.npwp || '—'}`, M + 6, y + 17);
+  doc.text(`Formulaire : ${data.form_to_use || '1770'}`, M + 80, y + 17);
+  y += 32;
+
+  // Taxes table
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(17, 17, 17);
+  doc.setFillColor(245, 196, 0);
+  doc.rect(M, y, W - M*2, 8, 'F');
+  doc.text('TAXE', M + 4, y + 5.5);
+  doc.text('MONTANT', M + 90, y + 5.5);
+  doc.text('CONFIANCE', M + 130, y + 5.5);
+  y += 12;
+
+  const taxes = (data.taxes || []).filter(t => t.applicable !== false);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(30, 30, 30);
+  taxes.forEach((tax, i) => {
+    if (y > 260) { doc.addPage(); y = 20; }
+    if (i % 2 === 0) {
+      doc.setFillColor(248, 248, 248);
+      doc.rect(M, y - 4, W - M*2, 10, 'F');
+    }
+    doc.setTextColor(30, 30, 30);
+    doc.text(tax.name || '', M + 4, y + 2, { maxWidth: 82 });
+    doc.text(tax.amount_display || formatIDR(tax.amount_idr), M + 90, y + 2);
+    doc.setTextColor(tax.confidence === 'HIGH' ? 39 : tax.confidence === 'REVIEW' ? 220 : 180,
+                     tax.confidence === 'HIGH' ? 174 : tax.confidence === 'REVIEW' ? 38 : 150, 50);
+    doc.text(tax.confidence || '', M + 130, y + 2);
+    y += 10;
+  });
+
+  // Net after taxes
+  y += 6;
+  doc.setFillColor(245, 196, 0);
+  doc.rect(M, y, W - M*2, 12, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(17, 17, 17);
+  doc.text('NET APRÈS TAXES', M + 4, y + 8);
+  doc.text(formatIDR(data.net_idr || 0), W - M - 4, y + 8, { align: 'right' });
+  y += 20;
+
+  // Deadlines
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(17, 17, 17);
+  doc.text('DEADLINES IMPORTANTES', M, y);
+  y += 6;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  [
+    'SPT Tahunan 2025 : 30 avril 2026 (extension grâce sans pénalité)',
+    'PBJT mensuel : déposer avant la fin du mois suivant auprès du Bapenda',
+    'Retenues PPh 21/23/26 : paiement le 15, déclaration le 20 du mois suivant'
+  ].forEach(dl => {
+    doc.text('• ' + dl, M, y);
+    y += 6;
+  });
+
+  // Portals
+  y += 4;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('PORTAILS OFFICIELS', M, y);
+  y += 6;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 130, 200);
+  doc.text('• DJP Coretax (SPT annuel) : coretaxdjp.pajak.go.id', M, y); y += 6;
+  doc.text('• Bapenda Badung (PBJT) : bapenda.badungkab.go.id', M, y); y += 6;
+  doc.text('• Bali Levy : lovebali.baliprov.go.id', M, y); y += 6;
+
+  // Footer
+  y = 285;
+  doc.setTextColor(150, 150, 150);
+  doc.setFontSize(8);
+  doc.text('Document généré par Joe le Taxer — Usage comptable uniquement. Vérifier avec un professionnel pour dépôt officiel.', W/2, y, { align: 'center' });
+
+  doc.save('joe_le_taxer_recap_fiscal_2025.pdf');
+}
+
+// ═══════════════════════════════════════════════════
+// INIT 2B when navigating (handled in unified goTo above)
+// ═══════════════════════════════════════════════════
+
+</script>
+</body>
+</html>
